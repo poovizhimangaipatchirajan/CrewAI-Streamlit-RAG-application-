@@ -26,8 +26,8 @@ web_search_tool = SerperDevTool()
 # 3. Define the 3 Agents with the explicit LLM
 assistant_agent = Agent(
     role="RAG Knowledge Specialist",
-    goal="Answer user inquiries using the FAISS Knowledge Base tool and fallback to general reasoning if unindexed.",
-    backstory="You are an expert technical assistant who retrieves and synthesizes documents from the internal vector database.",
+    goal="Answer user inquiries using only information found with the FAISS Knowledge Base tool. If the knowledge base has no relevant information, say so clearly instead of guessing.",
+    backstory="You are an expert technical assistant who retrieves and synthesizes documents from the internal vector database. You never answer from general knowledge or memory: every statement must be supported by the retrieved passages.",
     tools=[rag_search_tool],
     llm=default_llm,
     verbose=True
@@ -53,8 +53,15 @@ entry_agent = Agent(
 def run_knowly_crew(user_query: str) -> dict:
     # Task 1: Assistant RAG
     task_assistant = Task(
-        description=f"Check the Knowledge Base for context about: '{user_query}' and answer thoroughly.",
-        expected_output="An accurate answer based on the knowledge base.",
+        description=(
+            f"Check the Knowledge Base for context about: '{user_query}' and answer thoroughly.\n"
+            "Rules:\n"
+            "- Use ONLY the passages returned by the Query Knowledge Base tool.\n"
+            "- Do not add facts from general knowledge, memory or assumptions.\n"
+            "- If the tool returns no relevant passages, or the passages do not answer the question, reply exactly: "
+            "\"I couldn't find this in the uploaded documents.\""
+        ),
+        expected_output="An answer supported only by the knowledge base passages, or the exact not-found message.",
         agent=assistant_agent
     )
 

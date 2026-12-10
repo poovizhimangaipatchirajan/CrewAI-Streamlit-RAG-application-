@@ -1,7 +1,7 @@
 import streamlit as st
 import os
 import glob
-from rag_engine import get_uploaded_files_metadata, save_and_index_file, FAISS_DIR
+from rag_engine import get_uploaded_files_metadata, save_and_index_file, rebuild_index, FAISS_DIR
 from crew_setup import run_knowly_crew
 
 st.set_page_config(
@@ -218,7 +218,9 @@ with col_center:
                 with col_del:
                     if st.button("Delete", key=f"del_{f['name']}"):
                         os.remove(f['path'])
-                        st.warning(f"Removed {f['name']}. Re-index documents to update vector search.")
+                        with st.spinner("Updating the knowledge base..."):
+                            rebuild_index()
+                        st.warning(f"Removed {f['name']} and removed its content from search.")
                         st.rerun()
 
     # 4. PAGE: CHAT HISTORY
